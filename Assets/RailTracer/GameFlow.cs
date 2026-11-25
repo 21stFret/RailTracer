@@ -83,7 +83,13 @@ namespace RailTracer
         public float tableLampHeight = 1.01f; // a dining table lamp's bulb, above the floor
         public float journeyZoom = 55f; // Journey: how far the camera stands from the picked car
 
-        static string SavePath => Path.Combine(Application.persistentDataPath, "save.json");
+        // The demo build (SteamBuild.BuildDemo sets DEMO): car 1 only, then the thanks card; its own save file.
+#if DEMO
+        const bool Demo = true;
+#else
+        const bool Demo = false;
+#endif
+        static string SavePath => Path.Combine(Application.persistentDataPath, Demo ? "demo_save.json" : "save.json");
         static readonly float[] SlowMos = { 1f, 0.75f, 0.5f, 0.25f };
         static readonly float[] Chances = { 1f, 0.75f, 0.5f, 0.25f };
         static readonly string[] EnemySpeeds = { "Slow", "Normal", "Fast" };
@@ -326,7 +332,7 @@ namespace RailTracer
         // A train's last car (Journey): you walk out as from any car, then the "<train> complete" card; any key or click
         // goes back to the menu, on Journey with the next train's car 1 picked (after train 3: the thank-you card first,
         // then Journey on its last car). The finished run leaves the save: nothing to continue.
-        bool TrainEnd => !endless && !walking && carIndex % Train.TrainCars == Train.TrainCars - 1;
+        bool TrainEnd => !endless && !walking && (Demo || carIndex % Train.TrainCars == Train.TrainCars - 1);
 
         void WalkOn()
         {
@@ -350,6 +356,13 @@ namespace RailTracer
             WriteSave();
             for (float time = 0f; time < thanksDelay; time += Time.deltaTime) yield return null;
             int g = carIndex;
+            if (Demo)
+            {
+                EndCard("Thanks for playing the demo",
+                    "If you enjoyed it, get the full game on Steam: three trains, fifteen cars and Endless mode.",
+                    OpenMenu);
+                yield break;
+            }
             EndCard($"{Train.TrainNames[Train.TrainOf(g)]} complete",
                 "The inspector has collected every ticket on this train.",
                 () =>
@@ -836,12 +849,13 @@ namespace RailTracer
                 {
                     // First play: just board, options and quit; Journey and Endless once you've boarded (or an older save has progress).
                     bool firstPlay = !save.played && BackdropIsEmpty && !save.cleared.Contains(true);
-                    var items = firstPlay ? new[] { "Board the train", "Options", "Quit" }
+                    bool shortMenu = firstPlay || Demo; // the demo: car 1 only, no Journey or Endless
+                    var items = shortMenu ? new[] { BackdropIsEmpty ? "Board the train" : ContinueText(), "Options", "Quit" }
                         : new[] { BackdropIsEmpty ? "Board the train" : ContinueText(), "Journey", "Endless", "Options", "Quit" };
                     int hit = hud.RefreshMenu(true, null, items, null, null, at);
                     if (!click) break;
-                    if (firstPlay && hit > 0) hit += 2; // same actions, Journey and Endless skipped
-                    if (hit == 0) Dive(BackdropIsEmpty ? () => StartCar(false, Mathf.Min(NextDemo, Train.Cars - 1), MaxHpCarry) : (System.Action)null); // nothing saved: the next car to clear
+                    if (shortMenu && hit > 0) hit += 2; // same actions, Journey and Endless skipped
+                    if (hit == 0) Dive(BackdropIsEmpty ? () => StartCar(false, Demo ? 0 : Mathf.Min(NextDemo, Train.Cars - 1), MaxHpCarry) : (System.Action)null); // nothing saved: the next car to clear
                     else if (hit == 1)
                     {
                         screen = MenuScreen.Journey;
