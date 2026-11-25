@@ -1,0 +1,24 @@
+"AppBuild"
+{
+	"AppID" "5702900" // the demo
+	"Desc" "" // set per upload by upload.ps1 (-desc)
+	"ContentRoot" "..\Builds\Demo\Windows\"
+	"BuildOutput" "..\Builds\Demo\output\"
+	"SetLive" "" // not set live: pick the build's branch by hand in Steamworks
+	"Depots"
+	{
+		"5702901" // Windows depot
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+			"FileExclusion" "*.pdb"
+			"FileExclusion" "*_BurstDebugInformation_DoNotShip*"
+			"FileExclusion" "*_BackUpThisFolder_ButDontShipItWithYourGame*"
+			"FileExclusion" "steam_appid.txt"
+		}
+	}
+}
