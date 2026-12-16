@@ -26,6 +26,13 @@ namespace RailTracer
         // font's fallback. Builds "PadGlyphs SDF" if missing and adds it where it's not yet a fallback.
         const string PadSymbols = "\u2715\u25CB\u25A1\u25B3";
 
+        // Test the PlayStation prompts with any pad (Pad.Tick reads this in the editor only; builds go by the real pad).
+        const string PreviewMenu = "Rail Tracer/Preview PlayStation Prompts";
+        [MenuItem(PreviewMenu)]
+        static void TogglePreview() => EditorPrefs.SetBool(Pad.PreviewPlayStationPref, !EditorPrefs.GetBool(Pad.PreviewPlayStationPref));
+        [MenuItem(PreviewMenu, true)]
+        static bool TogglePreviewCheck() { Menu.SetChecked(PreviewMenu, EditorPrefs.GetBool(Pad.PreviewPlayStationPref)); return true; }
+
         [MenuItem("Rail Tracer/Set Up Pad Icons")]
         static void LinkPadGlyphs()
         {

@@ -19,6 +19,7 @@ namespace RailTracer
         // Input, PlayStation not ticked under the opt-in devices), else Steam hands the game an Xbox pad.
         public enum Style { Xbox, PlayStation, DualSense }
         public static Style Kind { get; private set; }
+        public const string PreviewPlayStationPref = "RailTracer.PreviewPlayStationPrompts";
         static Gamepad G => Gamepad.current;
 
         // Key repeat for the stick and D-pad steps (real time: the menus run with the game paused).
@@ -46,6 +47,10 @@ namespace RailTracer
             Cursor.visible = !Active;
             if (g != null) Kind = !(g is DualShockGamepad) ? Style.Xbox
                 : g.layout.Contains("DualSense") ? Style.DualSense : Style.PlayStation;
+#if UNITY_EDITOR
+            // Editor only: menu Rail Tracer > Preview PlayStation Prompts shows them on any pad (no PlayStation pad to hand).
+            if (UnityEditor.EditorPrefs.GetBool(PreviewPlayStationPref)) Kind = Style.DualSense;
+#endif
 
             // One step per push, then repeats while held. The stronger axis wins (no diagonals).
             var dir = Vector2Int.zero;
