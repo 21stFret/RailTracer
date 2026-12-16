@@ -88,7 +88,7 @@ namespace RailTracer
         public static string ForPad(string s)
         {
             if (s == null || !Pad.Active) return s;
-            foreach (var (key, pad) in PadWords) s = s.Replace(key, pad);
+            foreach (var (key, pad) in PadWords) s = s.Replace(key, Pad.Label(pad));
             return s;
         }
 

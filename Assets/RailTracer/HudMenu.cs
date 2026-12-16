@@ -130,11 +130,13 @@ namespace RailTracer
                 for (int i = 0; i < keys.Length; i++)
                 {
                     if (i > 0) SketchLabel(caps, "to", 13, LockedText);
-                    SketchCap(caps, keys[i], 14);
+                    var cap = SketchCap(caps, keys[i], 14).text;
+                    if (into == padRows) PadLabel(cap, keys[i]);
                 }
                 var t = Text(row, sketch, size + 2, TextAlignmentOptions.MidlineLeft, Vector2.zero, Vector2.zero);
                 t.color = Bone;
                 t.text = what;
+                if (into == padRows) PadLabel(t, what);
                 if (glow) Glow(t);
             }
         }

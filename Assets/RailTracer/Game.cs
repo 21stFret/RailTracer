@@ -1717,10 +1717,10 @@ namespace RailTracer
                     RecordClear();
                     AchievementsForClear();
                     hud.ShowCard($"{CarLabel()} cleared", "The inspector wipes his hands,", "straightens his cap and walks on.",
-                        Pad.Active ? "A hold to walk on  /  Y to ride again  /  X look around" : "Hold Space / click to walk on  /  R to ride again  /  V look around", 0f, false, TicketStates());
+                        Pad.Active ? Pad.Label("A hold to walk on  /  Y to ride again  /  X look around") : "Hold Space / click to walk on  /  R to ride again  /  V look around", 0f, false, TicketStates());
                     hud.SetCardHold(0f);
                 }
-                else hud.ShowCard(CarLabel(), "The demon was only", "human after all.", Pad.Active ? "A to retry" : "R or click to retry", 0f, false);
+                else hud.ShowCard(CarLabel(), "The demon was only", "human after all.", Pad.Active ? Pad.Label("A to retry") : "R or click to retry", 0f, false);
             }
         }
 
