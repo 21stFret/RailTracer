@@ -19,3 +19,6 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
+
+# Tiny icon font (11 KB) kept as a plain git file, outside LFS
+Assets/RailTracer/Fonts/PadGlyphs.ttf -filter -diff -merge -text

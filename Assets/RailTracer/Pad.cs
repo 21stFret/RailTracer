@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.DualShock;
+using System.Text.RegularExpressions;
 
 namespace RailTracer
 {
@@ -10,6 +12,14 @@ namespace RailTracer
     public static class Pad
     {
         public static bool Active { get; private set; }
+
+        // Which button names the prompts use: the pad last used. A DualShock 4 or DualSense that Unity sees as itself gets
+        // the PlayStation names; everything else (Xbox, Steam Deck, and any pad Steam Input passes on as an Xbox one)
+        // keeps the Xbox letters. For this to work Steam Input must leave PlayStation pads alone (Steamworks: Steam
+        // Input, PlayStation not ticked under the opt-in devices), else Steam hands the game an Xbox pad.
+        public enum Style { Xbox, PlayStation, DualSense }
+        public static Style Kind { get; private set; }
+        public const string PreviewPlayStationPref = "RailTracer.PreviewPlayStationPrompts";
         static Gamepad G => Gamepad.current;
 
         // Key repeat for the stick and D-pad steps (real time: the menus run with the game paused).
@@ -35,6 +45,12 @@ namespace RailTracer
             if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) Active = false;
             if (g != null && (AnyDown || g.leftStick.ReadValue().sqrMagnitude > 0.25f || g.rightStick.ReadValue().sqrMagnitude > 0.25f)) Active = true;
             Cursor.visible = !Active;
+            if (g != null) Kind = !(g is DualShockGamepad) ? Style.Xbox
+                : g.layout.Contains("DualSense") ? Style.DualSense : Style.PlayStation;
+#if UNITY_EDITOR
+            // Editor only: menu Rail Tracer > Preview PlayStation Prompts shows them on any pad (no PlayStation pad to hand).
+            if (UnityEditor.EditorPrefs.GetBool(PreviewPlayStationPref)) Kind = Style.DualSense;
+#endif
 
             // One step per push, then repeats while held. The stronger axis wins (no diagonals).
             var dir = Vector2Int.zero;
@@ -47,6 +63,22 @@ namespace RailTracer
             Step = Vector2Int.zero;
             if (dir != held) { held = dir; Step = dir; nextStep = Time.unscaledTime + repeatDelay; }
             else if (dir != Vector2Int.zero && Time.unscaledTime >= nextStep) { Step = dir; nextStep = Time.unscaledTime + repeatEvery; }
+        }
+
+        // A prompt written with Xbox names (A, B, X, Y, LB, RB, LT, RT, View, Menu), in the names of the pad in use.
+        // Only for pad prompts: whole words, case-sensitive, so "a" in a sentence is left alone.
+        static readonly Regex XboxNames = new Regex(@"\b(LB|RB|LT|RT|View|Menu|A|B|X|Y)\b");
+        public static string Label(string xbox)
+        {
+            if (Kind == Style.Xbox || string.IsNullOrEmpty(xbox)) return xbox;
+            return XboxNames.Replace(xbox, m => m.Value switch
+            {
+                // The face buttons as their icons, drawn from Fonts/PadGlyphs (the HUD fonts' fallback, Editor/FontSetup).
+                "A" => "\u2715", "B" => "\u25CB", "X" => "\u25A1", "Y" => "\u25B3",
+                "LB" => "L1", "RB" => "R1", "LT" => "L2", "RT" => "R2",
+                "View" => Kind == Style.DualSense ? "Create" : "Share", "Menu" => "Options",
+                _ => m.Value,
+            });
         }
 
         public static bool Down(GamepadButton b) => G != null && G[b].wasPressedThisFrame;

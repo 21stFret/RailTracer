@@ -18,7 +18,45 @@ namespace RailTracer
             if (!AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Dst + "Anton SDF.asset") || !AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Dst + "BarlowCondensed SDF.asset"))
                 Build();
             if (!AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Dst + "Kalam SDF.asset")) BuildSketch();
+            LinkPadGlyphs();
         };
+
+        // The PlayStation face-button icons (cross, circle, square, triangle) for the pad prompts (Pad.Label): none of
+        // the HUD fonts has them, so a tiny symbol font (Fonts/PadGlyphs.ttf, a DejaVu Sans Bold subset) is every HUD
+        // font's fallback. Builds "PadGlyphs SDF" if missing and adds it where it's not yet a fallback.
+        const string PadSymbols = "\u2715\u25CB\u25A1\u25B3";
+
+        // Test the PlayStation prompts with any pad (Pad.Tick reads this in the editor only; builds go by the real pad).
+        const string PreviewMenu = "Rail Tracer/Preview PlayStation Prompts";
+        [MenuItem(PreviewMenu)]
+        static void TogglePreview() => EditorPrefs.SetBool(Pad.PreviewPlayStationPref, !EditorPrefs.GetBool(Pad.PreviewPlayStationPref));
+        [MenuItem(PreviewMenu, true)]
+        static bool TogglePreviewCheck() { Menu.SetChecked(PreviewMenu, EditorPrefs.GetBool(Pad.PreviewPlayStationPref)); return true; }
+
+        [MenuItem("Rail Tracer/Set Up Pad Icons")]
+        static void LinkPadGlyphs()
+        {
+            var glyphs = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Dst + "PadGlyphs SDF.asset");
+            if (!glyphs)
+            {
+                glyphs = Make("PadGlyphs", "PadGlyphs SDF");
+                if (!glyphs) return;
+                glyphs.TryAddCharacters(PadSymbols);
+                EditorUtility.SetDirty(glyphs);
+            }
+            bool changed = false;
+            foreach (var name in new[] { "Kalam SDF", "Kalam-Bold SDF", "BarlowCondensed SDF", "BarlowCondensed-Bold SDF", "Anton SDF" })
+            {
+                var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Dst + name + ".asset");
+                if (!fa) continue;
+                fa.fallbackFontAssetTable ??= new System.Collections.Generic.List<TMP_FontAsset>();
+                if (fa.fallbackFontAssetTable.Contains(glyphs)) continue;
+                fa.fallbackFontAssetTable.Add(glyphs);
+                EditorUtility.SetDirty(fa);
+                changed = true;
+            }
+            if (changed) { AssetDatabase.SaveAssets(); Debug.Log("Rail Tracer: pad icons (PadGlyphs SDF) linked as the HUD fonts' fallback"); }
+        }
 
         // The sketch HUD's hand-lettered Kalam (Update 19): "Kalam SDF" (Regular) with "Kalam-Bold SDF" as its Bold.
         [MenuItem("Rail Tracer/Set Up Sketch Font")]

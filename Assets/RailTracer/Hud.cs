@@ -461,7 +461,8 @@ namespace RailTracer
             (new[] { "H" }, "Close this"),
         };
 
-        // The same for the controller (Steam Deck, Xbox layout), shown while it's in use.
+        // The same for the controller (Steam Deck, Xbox layout), shown while it's in use. Written with Xbox names;
+        // a PlayStation pad sees its own (Pad.Label).
         public static readonly (string[] keys, string what)[] PadControlsList =
         {
             (new[] { "L stick" }, "Move the tile cursor (or the D-pad)"),
@@ -481,15 +482,21 @@ namespace RailTracer
         // Key caps that change with the controller: (the text, its keyboard label, its pad label).
         readonly List<(TMP_Text t, string key, string pad)> glyphs = new List<(TMP_Text, string, string)>();
         readonly List<GameObject> keyRows = new List<GameObject>(), padRows = new List<GameObject>();
+        // Pad-only text written with Xbox names (the pad's controls list), renamed for the pad in use (Pad.Label).
+        readonly List<(TMP_Text t, string xbox)> padLabels = new List<(TMP_Text, string)>();
         bool padShown;
-        TMP_Text Glyph(TMP_Text t, string pad) { glyphs.Add((t, t.text, pad)); return t; }
+        Pad.Style styleShown;
+        TMP_Text Glyph(TMP_Text t, string pad) { glyphs.Add((t, t.text, pad)); if (padShown) t.text = Pad.Label(pad); return t; }
+        TMP_Text PadLabel(TMP_Text t, string xbox) { padLabels.Add((t, xbox)); t.text = Pad.Label(xbox); return t; }
 
-        // The prompts for the pad (on) or the keyboard and mouse (off).
+        // The prompts for the pad (on) or the keyboard and mouse (off), with the pad's own button names.
         public void SetPad(bool on)
         {
-            if (on == padShown) return;
+            if (on == padShown && Pad.Kind == styleShown) return;
             padShown = on;
-            foreach (var (t, key, pad) in glyphs) if (t) t.text = on ? pad : key;
+            styleShown = Pad.Kind;
+            foreach (var (t, key, pad) in glyphs) if (t) t.text = on ? Pad.Label(pad) : key;
+            foreach (var (t, xbox) in padLabels) if (t) t.text = Pad.Label(xbox);
             foreach (var r in keyRows) if (r) r.SetActive(!on);
             foreach (var r in padRows) if (r) r.SetActive(on);
         }
