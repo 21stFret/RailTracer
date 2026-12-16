@@ -1644,6 +1644,7 @@ namespace RailTracer
                 case "controls": hud.ToggleControls(); break;
                 case "closecontrols": hud.CloseControls(); break;
                 case "log": hud.ShowLog(c.log); Time.timeScale = 0f; break;
+                case "skip": if (enemyTurn) skipTurn = true; break; // like Tab / pad B
             }
             if (!busy && !c.Over && mouse != null && mouse.click && hover.HasValue)
             {
