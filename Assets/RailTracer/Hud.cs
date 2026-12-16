@@ -352,6 +352,9 @@ namespace RailTracer
         RectTransform bar, tip, legendGroup;
         Slant tipBorder;
         TMP_Text tipName, tipStatus, tipLegend, tipDesc, tipUp;
+        RectTransform tipRange; // the range diagram, top right of the tooltip (RangeDiagram)
+        readonly List<Image> rangeCells = new List<Image>();
+        string rangeShown;
         Image legendIcon, tipStatusIcon, tipLegendIcon, tipUpIcon; // the legend icon (19.30) in place of the word
         Octagon actionPip;
         Image stanceIcon, sightIcon;
@@ -672,6 +675,10 @@ namespace RailTracer
             tipUp = Text(tip, sketchBold, 16, TextAlignmentOptions.TopLeft, Vector2.zero, Vector2.zero);
             tipDesc.textWrappingMode = tipUp.textWrappingMode = TextWrappingModes.Normal;
             tipUpIcon = LegendIcon(tipUp, 16);
+            // The range diagram in the top right corner: you as a white box, the tiles the skill reaches as red ones
+            // round it. The status, name and legend lines stop short of it (their right margin, RangeDiagram).
+            tipRange = Rect("Range", tip, new Vector2(1f, 1f), new Vector2(-30f, -14f), new Vector2(RangeBox, RangeBox));
+            tipRange.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             // ---- Mode banner, top centre ----
             banner = Row("Mode Banner", root, 16f);
@@ -724,7 +731,9 @@ namespace RailTracer
             var skip = Row("Skip", hint, 6f); // the enemy turn only (SetSkipHint)
             var skipCap = SketchCap(skip, "Tab", 15);
             Glyph(skipCap.text, "B");
-            Glow(SketchLabel(skip, "Skip turn", 15, LockedText));
+            var skipWord = SketchLabel(skip, "Skip turn", 15, LockedText);
+            Glow(skipWord);
+            Button("skip", skip, skipCap.border, skipCap.text, skipWord); // a click skips too, for the mouse alone
             skipHint = skip.gameObject;
             skipHint.SetActive(false);
             var look = Row("Look Hint", root, 6f); // looking round from the win card (LookAround)
@@ -1029,6 +1038,7 @@ namespace RailTracer
                 tipUp.color = bloodied ? Bright : TipBurgundy;
                 if (locked) Pin(tipStatusIcon, tipStatus, 15f); else tipStatusIcon.enabled = false;
                 if (upgrade) Pin(tipUpIcon, tipUp, 16f, at.Length - 1); else tipUpIcon.enabled = false;
+                RangeDiagram(id, c, locked);
             }
 
             int hp = shownHp >= 0 ? shownHp : c.hp; // held back while a heavy's swing is still on its way
@@ -1225,6 +1235,72 @@ namespace RailTracer
         }
 
         Sprite IconSprite(string name) => icons.TryGetValue(name, out var s) ? s : white;
+
+        const float RangeBox = 46f; // the range diagram's square, px
+
+        // The tiles a skill reaches, as offsets from you (x along the carriage, y across), from the rules' own numbers:
+        // the ones round you for a grab, a brutal kill and the rail grab; the four beside you for the stealth kill
+        // (bloodied: the diagonals too, and 2 straight out, the snatch); a circle of the leap's and the throw's
+        // range; the hop's tiles along the same side. Empty for Dread (passive).
+        static List<Vector2Int> RangeTiles(SkillId id, Carriage c)
+        {
+            var tiles = new List<Vector2Int>();
+            int reach = id == SkillId.Leap ? c.LeapRange : id == SkillId.Throw ? c.t.throwDistance : id == SkillId.Hop ? c.t.hopRange : 2;
+            bool snatch = id == SkillId.Stealth && c.Bloodied(SkillId.Stealth);
+            for (int y = -reach; y <= reach; y++)
+                for (int x = -reach; x <= reach; x++)
+                {
+                    int cheb = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), man = Mathf.Abs(x) + Mathf.Abs(y);
+                    bool hit = id switch
+                    {
+                        SkillId.Drag or SkillId.Brutal or SkillId.Rail => cheb == 1,
+                        SkillId.Stealth => snatch ? cheb == 1 || (man == 2 && (x == 0 || y == 0)) : man == 1,
+                        SkillId.Leap or SkillId.Throw => man > 0 && x * x + y * y <= reach * reach,
+                        SkillId.Hop => y == 0 && x != 0,
+                        _ => false,
+                    };
+                    if (hit) tiles.Add(new Vector2Int(x, y));
+                }
+            return tiles;
+        }
+
+        // Draws the diagram for this skill (only when it changes) and makes room for it beside the top lines.
+        void RangeDiagram(SkillId id, Carriage c, bool locked)
+        {
+            var tiles = RangeTiles(id, c);
+            bool on = tiles.Count > 0;
+            tipRange.gameObject.SetActive(on);
+            var margin = new Vector4(0f, 0f, on ? RangeBox + 12f : 0f, 0f);
+            tipStatus.margin = tipName.margin = tipLegend.margin = margin;
+            string key = $"{id} {locked} {string.Join(",", tiles)}";
+            if (!on || key == rangeShown) return;
+            rangeShown = key;
+            int span = 1; // tiles out from you to the diagram's edge, the same both ways so you stay in the middle
+            foreach (var v in tiles) span = Mathf.Max(span, Mathf.Abs(v.x), Mathf.Abs(v.y));
+            int across = span * 2 + 1;
+            float cell = Mathf.Min(10f, Mathf.Floor(RangeBox / across)), gap = cell >= 5f ? 1f : 0f;
+            float origin = (RangeBox - cell * across) / 2f;
+            foreach (var img in rangeCells) img.gameObject.SetActive(false);
+            var red = locked ? LockedBox : Blood;
+            for (int i = 0; i <= tiles.Count; i++)
+            {
+                var v = i < tiles.Count ? tiles[i] : Vector2Int.zero; // you last, in white
+                if (i == rangeCells.Count)
+                {
+                    var rt = Rect("Tile", tipRange, Vector2.zero, Vector2.zero, Vector2.zero);
+                    var made = rt.gameObject.AddComponent<Image>();
+                    made.sprite = white;
+                    made.raycastTarget = false;
+                    rangeCells.Add(made);
+                }
+                var im = rangeCells[i];
+                im.gameObject.SetActive(true);
+                im.color = i < tiles.Count ? red : Bone;
+                im.rectTransform.anchorMin = im.rectTransform.anchorMax = im.rectTransform.pivot = new Vector2(0f, 1f);
+                im.rectTransform.sizeDelta = new Vector2(cell - gap, cell - gap);
+                im.rectTransform.anchoredPosition = new Vector2(origin + (v.x + span) * cell, -(origin + (v.y + span) * cell));
+            }
+        }
 
         static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
