@@ -352,7 +352,7 @@ namespace RailTracer
         RectTransform bar, tip, legendGroup;
         Slant tipBorder;
         TMP_Text tipName, tipStatus, tipLegend, tipDesc, tipUp;
-        RectTransform tipRange; // the range diagram, top left of the tooltip (RangeDiagram)
+        RectTransform tipRange; // the range diagram, top right of the tooltip (RangeDiagram)
         readonly List<Image> rangeCells = new List<Image>();
         string rangeShown;
         Image legendIcon, tipStatusIcon, tipLegendIcon, tipUpIcon; // the legend icon (19.30) in place of the word
@@ -675,9 +675,9 @@ namespace RailTracer
             tipUp = Text(tip, sketchBold, 16, TextAlignmentOptions.TopLeft, Vector2.zero, Vector2.zero);
             tipDesc.textWrappingMode = tipUp.textWrappingMode = TextWrappingModes.Normal;
             tipUpIcon = LegendIcon(tipUp, 16);
-            // The range diagram in the top left corner: you as a white box, the tiles the skill reaches as red ones
-            // round it. The status, name and legend lines start right of it (their left margin, RangeDiagram).
-            tipRange = Rect("Range", tip, new Vector2(0f, 1f), new Vector2(30f, -14f), new Vector2(RangeBox, RangeBox));
+            // The range diagram in the top right corner: you as a white box, the tiles the skill reaches as red ones
+            // round it. The status, name and legend lines stop short of it (their right margin, RangeDiagram).
+            tipRange = Rect("Range", tip, new Vector2(1f, 1f), new Vector2(-30f, -14f), new Vector2(RangeBox, RangeBox));
             tipRange.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             // ---- Mode banner, top centre ----
@@ -1270,7 +1270,7 @@ namespace RailTracer
             var tiles = RangeTiles(id, c);
             bool on = tiles.Count > 0;
             tipRange.gameObject.SetActive(on);
-            var margin = new Vector4(on ? RangeBox + 12f : 0f, 0f, 0f, 0f);
+            var margin = new Vector4(0f, 0f, on ? RangeBox + 12f : 0f, 0f);
             tipStatus.margin = tipName.margin = tipLegend.margin = margin;
             string key = $"{id} {locked} {string.Join(",", tiles)}";
             if (!on || key == rangeShown) return;
