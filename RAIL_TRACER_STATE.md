@@ -320,7 +320,7 @@ Every menu is over the real carriages: the live (saved) car plus the other cars 
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Grab and drag | Free | none | A body on your tile or next to you (not one hung out of a window) | 0 | none |
 | 2 | Leap | Needs all 4 moves unspent; uses them all | 3 | 3 tiles, over anything but walls and the safe's cage (seats, tables, sacks, luggage, crates); targeting looks past all of those, only walls and the cage block it; lands on open floor. Tooltip: "Leap 3 tiles over anything but walls." | 0 | 70: double range (6); the stylish flip plays past 3 |
-| 3 | Window hop | All moves, once a turn | none | The next booth's window, same side | 0 | 20: costs no moves |
+| 3 | Window hop | All moves, once a turn | none | Any window up to 5 tiles along, same side | 0 | 20: costs no moves |
 | 4 | Stealth kill | Action | none | The 4 tiles straight next to you | 0 | 40: diagonals too, plus the snatch (2 tiles straight, not past luggage or people) |
 | 5 | Brutal kill | Action; uses all moves | 2 (blocked next turn; the box shows 1) | The 8 tiles round you | 10 | 50: refreshes your leap |
 | 6 | Rail grab | Action | 2 | The 8 tiles round you; you or they at a window | 30 | 60: bigger terror (×1.5) and medium instead of small for those who only hear it |

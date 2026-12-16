@@ -32,7 +32,7 @@ namespace RailTracer
         {
             new SkillDef { name = "Grab and drag", shortName = "Drag", description = "Grab a body for free. Drag it at half speed." },
             new SkillDef { name = "Leap", shortName = "Leap", bloodied = 70, cooldown = 3, description = "Leap 3 tiles over anything but walls. Startles anyone who has never seen you. 3-turn cooldown.", upgrade = "Double leap range." },
-            new SkillDef { name = "Window hop", shortName = "Hop", bloodied = 20, description = "Out one window, in through the next. Unseen outside. Startles anyone who has never seen you.", upgrade = "Hop without using your move." },
+            new SkillDef { name = "Window hop", shortName = "Hop", bloodied = 20, description = "Out one window and back in up to 5 tiles along the same side. Unseen outside. Startles anyone who has never seen you.", upgrade = "Hop without using your move." },
             new SkillDef { name = "Stealth kill", shortName = "Stealth", bloodied = 40, description = "Kill anyone who can't see you: pulled onto your tile, you stay in cover.", upgrade = "Snatch: yank an enemy 2 tiles away onto your tile, over seats." },
             new SkillDef { name = "Brutal kill", shortName = "Brutal", unlock = 10, bloodied = 50, cooldown = 2, description = "Butcher them where everyone can see. Uses up your moves.", upgrade = "A brutal kill refreshes your leap." },
             new SkillDef { name = "Rail grab", shortName = "Rail", unlock = 30, bloodied = 60, cooldown = 2, description = "Hold an enemy against the passing track.", upgrade = "Bigger terror, more blood." },
@@ -72,6 +72,7 @@ namespace RailTracer
         // Skill unlocks, Bloodied points and cooldowns: the SkillTable asset (Game copies it in at Build).
         [NonSerialized] public SkillDef[] skills = SkillDef.Defaults();
         public int leapRange = 3, throwDistance = 5;
+        public int hopRange = 5; // window hop: tiles along the same side it reaches, whatever the glass run's own width
         public int leapTerror = 40; // terror per 100 legend for whoever sees you land
         public float railBoost = 1.5f;
         public float shakenHesitate = 0.4f;
@@ -1025,36 +1026,18 @@ namespace RailTracer
             return true;
         }
 
-        // Window hop: out of a booth's window, in through the next booth's on the same side. Unseen outside; the
-        // landing is seen like any step, and startles anyone who has never seen you (as a leap's does). Costs your
-        // whole move until the legend upgrade. Bodies don't fit.
+        // Window hop: out of one window and in through another on the same side, up to Hop Range tiles along
+        // (5 by default). The width of the window run no longer matters: a long unbroken stretch of glass and a
+        // narrow one both give the same reach. Unseen outside; the landing is seen like any step, and startles
+        // anyone who has never seen you (as a leap's does). Costs your whole move until the legend upgrade.
+        // Bodies don't fit.
         public bool CanHopTo(Cell c)
         {
             if (!CanMove || hopped || held != null || !IsWindow(player) || !IsWindow(c) || c.y != player.y || Occupied(c)) return false; // once a turn
             if (!Bloodied(SkillId.Hop) && movesLeft < t.moveRange) return false;
-            var here = Booth(player, 0);
-            if (!here.HasValue) return false; // level with a divider: not in a booth
-            var mine = here.Value;
-            int dir = Math.Sign(c.x - player.x);
-            var next = Booth(new Cell((dir > 0 ? mine.x1 : mine.x0) + dir, player.y), dir);
-            return next.HasValue && c.x >= next.Value.x0 && c.x <= next.Value.x1;
+            int dx = Math.Abs(c.x - player.x);
+            return dx > 0 && dx <= t.hopRange;
         }
-
-        // The run of window tiles containing (or, searching `dir`, first found from) `c` in its row.
-        // A booth coach's aisle side is one long run of windows: its booths there are split at the dividers' columns
-        // (a divider stops short of that row, but the hop still counts its own booth), so you can hop along it (20.3).
-        (int x0, int x1)? Booth(Cell c, int dir)
-        {
-            bool Win(int x) => IsWindow(new Cell(x, c.y)) && !Divider(x);
-            int x = c.x;
-            while (dir != 0 && x >= 0 && x < W && !Win(x)) x += dir;
-            if (x < 0 || x >= W || !Win(x)) return null;
-            int x0 = x, x1 = x;
-            while (x0 - 1 >= 0 && Win(x0 - 1)) x0--;
-            while (x1 + 1 < W && Win(x1 + 1)) x1++;
-            return (x0, x1);
-        }
-        bool Divider(int x) => wall[x, 0] && !wall[x, H - 1]; // a booth divider's column (a partition's has no windows anyway)
 
         public bool Hop(Cell c)
         {
@@ -1062,7 +1045,7 @@ namespace RailTracer
             player = c;
             hopped = true;
             if (!Bloodied(SkillId.Hop)) movesLeft = 0;
-            Log("You slip out of the window and in through the next.");
+            Log("You slip out of the window and back in further along.");
             // Like a leap landing: anyone who has never seen you and sees you come in is startled (no reaction shot).
             var watching = enemies.FindAll(WillReact);
             foreach (var e in enemies)

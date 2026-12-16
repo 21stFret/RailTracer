@@ -194,7 +194,7 @@ namespace RailTracer
 
             // The aisle side's windows (20.5): one per stretch between dividers (and at each end), centred on it (2 tiles
             // for an even stretch, 1 for an odd one), plain wall ('_') elsewhere and level with the dividers, so the
-            // windows show where hops go booth to booth. Drawn after the guards, so they stand where they did.
+            // windows mark where hops go. Drawn after the guards, so they stand where they did.
             for (int x0 = 0; x0 < W;)
             {
                 if (g[x0, 0] == 'V') { g[x0, Aisle] = '_'; x0++; continue; }

@@ -188,13 +188,13 @@ namespace RailTracer
             c.EnemyAct(hv);
             Check(hv.pos == new Cell(3, 0) && c.hp == t.maxHp && hv.awareness == Awareness.Combat, "it loses the turn, then charges");
 
-            // 20.3: a booth coach's aisle side is one run of windows; the hop goes booth to booth there, split at the dividers.
+            // The hop's reach is a fixed 5 tiles along the window side: the glass run's own width (a booth's 2 tiles
+            // or the aisle side's long unbroken stretch) no longer sets it.
             c = new Carriage(new[] { "..V...V...", "..V...V...", "..V...V...", "..V...V...", "P........." }, t, 1);
             c.Spawn(9, 0, -1, 0, 0);
-            c.player = new Cell(4, 4);
-            Check(c.CanHopTo(new Cell(8, 4)) && !c.CanHopTo(new Cell(5, 4)) && !c.CanHopTo(new Cell(6, 4)), "booth coach: hop to the next booth along the aisle side");
-            c.player = new Cell(6, 4);
-            Check(!c.CanHopTo(new Cell(8, 4)), "level with a divider: no hop");
+            c.player = new Cell(0, 4);
+            Check(c.CanHopTo(new Cell(5, 4)) && c.CanHopTo(new Cell(1, 4)) && !c.CanHopTo(new Cell(6, 4)) && !c.CanHopTo(new Cell(0, 4)), "hop: 5 tiles along the windows, whatever the run's width");
+            Check(!c.CanHopTo(new Cell(0, 3)), "hop: the same side only");
 
             // 20.5: a guard beside a brutal kill, looking away, blood splashed onto his own tile: he goes for the kill spot
             // (you), turns and fights, rather than searching his own feet.
@@ -474,11 +474,11 @@ namespace RailTracer
             c.Perform(Act.BrutalKill, c.Spawn(1, 0, 1, 0, 0));
             Check(c.leapWait == 0, "brutal kill at 60 refreshes the leap");
 
-            // Window hop: out one booth's window and in at the next on the same side; whole move until 25.
+            // Window hop: out one window and back in through another up to 5 tiles along the same side; whole move until 25.
             c = new Carriage(new[] { "..S..S..", "........" }, t, 1);
             c.Spawn(7, 1, 1, 0, 0);
             c.player = new Cell(1, 0);
-            Check(c.CanHopTo(new Cell(3, 0)) && c.CanHopTo(new Cell(4, 0)) && !c.CanHopTo(new Cell(6, 0)) && !c.CanHopTo(new Cell(1, 1)), "only into the next booth, same side");
+            Check(c.CanHopTo(new Cell(3, 0)) && c.CanHopTo(new Cell(4, 0)) && c.CanHopTo(new Cell(6, 0)) && !c.CanHopTo(new Cell(7, 0)) && !c.CanHopTo(new Cell(1, 1)), "within 5 tiles, same side");
             Check(c.Hop(new Cell(3, 0)) && c.movesLeft == 0, "hop costs the move");
             c.StartPlayerTurn();
             c.legend = Blood(t, SkillId.Hop);
@@ -1192,7 +1192,7 @@ namespace RailTracer
             c = new Carriage(new[] { "......S.", "..LL....", "........", "........" }, t, 1);
             c.player = new Cell(3, 0);
             var body = PlaceBody(c, 4, 0);
-            e = c.Spawn(5, 3, 0, -1, 0);
+            e = c.Spawn(4, 3, 0, -1, 0);
             e.found.Add(body);
             Check(c.Grab(), "5: grab");
             Check(c.Move(new Cell(2, 0)) && body.pos == new Cell(3, 0) && c.movesLeft == t.moveRange - t.crouchMoveCost, "5: body follows into the tile you left, half speed");
@@ -1203,8 +1203,8 @@ namespace RailTracer
             EnemyTurn(c);
             Check(e.awareness == Awareness.Searching && e.pos.y < 3, "5: following the trail");
 
-            // 6. Window hop out of that booth: the enemy arrives to find only the body.
-            Check(c.Hop(new Cell(7, 0)), "6: hop to the next booth");
+            // 6. Window hop out of that window: the enemy arrives to find only the body.
+            Check(c.Hop(new Cell(5, 0)), "6: hop along the windows");
             Check(e.awareness == Awareness.Searching, "6: not seen hopping");
             for (int turn = 0; turn < 3 && e.pos != body.pos; turn++) EnemyTurn(c);
             Check(e.pos == body.pos && e.awareness == Awareness.Searching && e.hunt == Hunt.Sweep, "6: reaches the body and searches; you're gone");
