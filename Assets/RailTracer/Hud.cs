@@ -376,6 +376,8 @@ namespace RailTracer
         }
         RectTransform banner;
         TMP_Text bannerName, bannerHint;
+        GameObject bannerEsc;
+        public bool bannerCancel = true; // the banner's Esc Cancel (off for the tutorial's guide hints: nothing to cancel)
         GameObject controls;
         CanvasGroup card;
         TMP_Text cardSmall, cardLine1, cardLine2;
@@ -695,6 +697,7 @@ namespace RailTracer
             bannerHint = Text(banner, body, 17, TextAlignmentOptions.MidlineLeft, Vector2.zero, Vector2.zero);
             bannerHint.color = Bone;
             var esc = Row("Esc", banner, 6f);
+            bannerEsc = esc.gameObject;
             var escCap = KeyCap(esc, "Esc");
             Glyph(escCap.text, "B");
             Button("cancel", esc, escCap.border, escCap.text, Label(esc, "Cancel", 14, Grey, 2f));
@@ -1059,7 +1062,7 @@ namespace RailTracer
             undo.SetActive(!c.CanReset && c.UndoLocked);
 
             banner.gameObject.SetActive(mode != null);
-            if (mode != null) { bannerName.text = mode; bannerHint.text = modeHint; }
+            if (mode != null) { bannerName.text = mode; bannerHint.text = modeHint; bannerEsc.SetActive(bannerCancel); }
 
             // Newest at the bottom, older lines fading out.
             int n = logLines.Count;

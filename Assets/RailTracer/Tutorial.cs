@@ -83,7 +83,36 @@ namespace RailTracer
             ("press Esc to cancel", "press B to cancel"),
             ("Hover a box to read it.", "Pick one to read it."),
             ("Hover anyone to read them in full.", "Move the cursor onto anyone to read them in full."),
+            ("Click the marked window to walk there.", "Move the cursor onto the marked window and press A to walk there."),
+            ("Hold Space (or the End turn button) to end this one.", "Hold X to end this one."),
+            ("Press 3 for Window hop, then click the marked window.", "Press LB / RB to pick Window hop, then press A on the marked window."),
+            ("Press 4 for Stealth kill, then click him.", "Press LB / RB to pick Stealth kill, then press A on him."),
         };
+
+        // The guided opening (20.13, Third class only): walk to a window, end the turn, window hop, stealth kill. Game
+        // works out the step from the car's state each frame; these are the cards (title, text, tip) and banner hints
+        // (keys, pad). Done once the kill lands (or the plan falls apart), then the first-time cards carry on.
+        public enum GuideStep { Walk, EndTurn, Hop, Kill }
+        public static readonly (string title, string text, string tip, string hint, string padHint)[] GuideCards =
+        {
+            ("Find a window", "Windows line both walls of the carriage. Click the marked window to walk there.", "Nobody's looking your way. Keep it that way.",
+                "Walk to the marked window", "Walk to the marked window"),
+            ("End your turn", "A window hop takes all four moves, so it waits for a fresh turn. Hold Space (or the End turn button) to end this one.", "They take their turn. Nobody turns round.",
+                "Hold Space to end your turn", "Hold X to end your turn"),
+            ("Window hop", "Press 3 for Window hop, then click the marked window. Out, along the outside of the train and back in, unseen.", null,
+                "Press 3, then the marked window", "LB / RB: Window hop, then A on the marked window"),
+            ("Stealth kill", "He's facing away and hasn't seen you. Press 4 for Stealth kill, then click him.", "Quiet kills keep you hidden, and every kill feeds your legend.",
+                "Press 4, then click him", "LB / RB: Stealth kill, then A on him"),
+        };
+
+        public bool WantsGuide => !Skipped && !Flag("Guide");
+        public void GuideDone() => SetFlag("Guide", true);
+
+        public void QueueGuide(GuideStep step, Func<IList<Rect>> targets)
+        {
+            var (title, text, tip, _, _) = GuideCards[(int)step];
+            queue.Enqueue(new Card { title = title, text = text, tip = tip, targets = targets });
+        }
 
         public static string ForPad(string s)
         {
@@ -152,7 +181,7 @@ namespace RailTracer
         // Tutorial tips on: first-time cards come back (all of them, shown or not); off: they stop.
         public void SetTips(bool on)
         {
-            if (on) foreach (var id in FirstTime.Keys) SetFlag(id, false);
+            if (on) { foreach (var id in FirstTime.Keys) SetFlag(id, false); SetFlag("Guide", false); }
             SetFlag("Skipped", !on);
             if (!on) { queue.Clear(); Current = null; }
         }

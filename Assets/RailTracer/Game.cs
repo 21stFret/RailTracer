@@ -412,6 +412,7 @@ namespace RailTracer
             if (looking) { looking = false; hud.LookAround(false); }
             enemyTurn = skipTurn = false; // a restart mid enemy turn stopped it
             walkQueued = false;
+            guideCarded.Clear();
             taken.Clear();
             tut.Clear();
             if (hud.TutorialUp) hud.HideTutorial();
@@ -1646,7 +1647,7 @@ namespace RailTracer
                 case "log": hud.ShowLog(c.log); Time.timeScale = 0f; break;
                 case "skip": if (enemyTurn) skipTurn = true; break; // like Tab / pad B
             }
-            if (!busy && !c.Over && mouse != null && mouse.click && hover.HasValue)
+            if (!busy && !c.Over && mouse != null && mouse.click && hover.HasValue && GuideAllows(hover.Value)) // the guided opening: only its step
             {
                 var target = c.EnemyAt(hover.Value);
                 var kill = KillMode;
@@ -1703,6 +1704,8 @@ namespace RailTracer
             hud.SetEndTurn(spaceHeld >= 0f ? spaceHeld / endTurnHold : 0f, !busy && !c.Over && !walking);
             hud.SetSkipHint(enemyTurn && !skipTurn);
             var mode = Mode();
+            hud.bannerCancel = mode != null;
+            mode ??= GuideHint(); // the guided opening's hint while nothing is targeted
             hud.SetQuiet(walking); // the walk-through car: only the menu and controls hints
             hud.Refresh(c, selected ?? (leaping ? SkillId.Leap : hopping ? SkillId.Hop : (SkillId?)null), hudSlot, mode?.name, mode?.hint,
                 c.log.Skip(Mathf.Max(0, c.log.Count - 8)).ToList());
@@ -1753,6 +1756,7 @@ namespace RailTracer
                 walkQueued = true;
                 if (tut.WantsWalkthrough && !walking) tut.QueueWalkthrough(WalkTargets, WalkFocus);
             }
+            GuideFrame(); // the guided opening's card for its step, after the walkthrough
             if (!busy && !tut.Active) Poll();
             var card = tut.Step();
             if (card == null) return false;

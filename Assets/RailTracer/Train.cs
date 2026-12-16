@@ -65,12 +65,19 @@ namespace RailTracer
         // The walk-through car: the first carriage's seats with nobody in them.
         static readonly string[] WalkMap = FirstMap.Select(r => r.Replace('L', '.')).ToArray();
 
+        // The tutorial's guided opening in the first carriage (20.13): walk to the near-side window by the door, end the
+        // turn, hop to the window at (6,4), stealth-kill the guard in the booth beside it (spawn 1, at (6,3)). Spawn 1
+        // is written facing the door because Vary turns it round: it ends up with its back to you, and nobody sees you
+        // on turn 1 (20.13; it stood in the aisle at (6,2) looking straight at the door).
+        public static readonly Cell GuideWindow = new Cell(1, 4), GuideHop = new Cell(6, 4);
+        public const int GuideVictim = 1; // spawn index
+
         static CarDef First() => new CarDef
         {
             name = "Third class", blurb = "Cramped booths and nowhere to stretch your legs.", kind = CarKind.Passenger, map = FirstMap,
             spawns = new[]
             {
-                new[] { 3, 0, 0, 1, 0, 0 }, new[] { 6, 2, 1, 0, 0, 0 }, new[] { 9, 3, 0, -1, 1, 0 },
+                new[] { 3, 0, 0, 1, 0, 0 }, new[] { 6, 3, -1, 0, 0, 0 }, new[] { 9, 3, 0, -1, 1, 0 },
                 new[] { 10, 2, -1, 0, 1, 0 }, new[] { 12, 0, 0, 1, 0, 0 }, new[] { 15, 4, 0, -1, 1, 0 },
                 new[] { 18, 2, -1, 0, 0, 0 }, new[] { 21, 1, 0, 1, 1, 0 },
             },
